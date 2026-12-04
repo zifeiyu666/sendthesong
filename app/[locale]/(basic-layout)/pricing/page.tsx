@@ -8,6 +8,7 @@ import { getSession } from "@/lib/auth/server";
 import { parseUnlockSongContext } from "@/lib/ai/song-unlock-after-payment";
 import { constructMetadata } from "@/lib/metadata";
 import { shouldHidePricingHero } from "@/lib/pricing/page-hero";
+import { pricingStructuredDataJsonLd } from "@/lib/seo/structured-data";
 import { Sparkles } from "lucide-react";
 import { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
@@ -110,6 +111,12 @@ export default async function PricingPage({
 
   return (
     <main className="min-h-screen bg-background text-foreground w-full">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: pricingStructuredDataJsonLd(locale as Locale),
+        }}
+      />
       {!hideHero && (
         <PageHero
           badge={{

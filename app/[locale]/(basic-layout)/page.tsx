@@ -1,5 +1,16 @@
 import HomeComponent from "@/components/home";
+import { organizationStructuredDataJsonLd } from "@/lib/seo/structured-data";
 
 export default function Home() {
-  return <HomeComponent />;
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: organizationStructuredDataJsonLd(),
+        }}
+      />
+      <HomeComponent />
+    </>
+  );
 }
