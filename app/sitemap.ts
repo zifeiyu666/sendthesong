@@ -2,7 +2,7 @@ import { listPublishedPostsAction } from '@/actions/posts/posts'
 import { siteConfig } from '@/config/site'
 import { DEFAULT_LOCALE, LOCALES } from '@/i18n/routing'
 import { blogCms } from '@/lib/cms'
-import { db } from '@/lib/db'
+import { db, isDatabaseEnabled } from '@/lib/db'
 import { posts as postsSchema } from '@/lib/db/schema'
 import { getAllPlaylistPaths } from '@/lib/playlists/catalog'
 import { eq, max } from 'drizzle-orm'
@@ -201,23 +201,29 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }))
   })
 
-  const [latestGlossaryResult] = await db
-    .select({ latest: max(postsSchema.updatedAt) })
-    .from(postsSchema)
-    .where(eq(postsSchema.postType, 'glossary'));
-  const glossaryContentMtime = latestGlossaryResult?.latest
-    ? new Date(latestGlossaryResult.latest)
-    : new Date(staticPages[0].lastModified);
+  const fallbackContentMtime = new Date(staticPages[0].lastModified);
+  let glossaryContentMtime = fallbackContentMtime;
+  let blogContentMtime = fallbackContentMtime;
+
+  if (isDatabaseEnabled) {
+    const [latestGlossaryResult] = await db
+      .select({ latest: max(postsSchema.updatedAt) })
+      .from(postsSchema)
+      .where(eq(postsSchema.postType, 'glossary'));
+    if (latestGlossaryResult?.latest) {
+      glossaryContentMtime = new Date(latestGlossaryResult.latest);
+    }
+
+    const [latestBlogResult] = await db
+      .select({ latest: max(postsSchema.updatedAt) })
+      .from(postsSchema)
+      .where(eq(postsSchema.postType, 'blog'));
+    if (latestBlogResult?.latest) {
+      blogContentMtime = new Date(latestBlogResult.latest);
+    }
+  }
 
   const allBlogSitemapEntries: MetadataRoute.Sitemap = [];
-
-  const [latestBlogResult] = await db
-    .select({ latest: max(postsSchema.updatedAt) })
-    .from(postsSchema)
-    .where(eq(postsSchema.postType, 'blog'));
-  const blogContentMtime = latestBlogResult?.latest
-    ? new Date(latestBlogResult.latest)
-    : new Date(staticPages[0].lastModified);
 
   // Add blog list page
   for (const locale of [DEFAULT_LOCALE]) {
